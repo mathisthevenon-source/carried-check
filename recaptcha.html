@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vérification de sécurité</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    background-color: #092E28;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  .recaptcha-container {
+    background-color: #f9f9f9;
+    border: 1px solid #092E28;
+    border-radius: 3px;
+    box-shadow: 0 0 12px 2px rgba(0, 255, 0, 0.15);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 480px;
+    min-height: 74px;
+    transition: box-shadow 0.2s, opacity 0.5s, transform 0.5s;
+  }
+
+  .recaptcha-container:hover {
+    box-shadow: 0 0 18px 3px rgba(0, 255, 0, 0.25);
+  }
+
+  .recaptcha-container.hidden {
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+  }
+
+  .checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-right: 12px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .recaptcha-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #092E28;
+    border-radius: 2px;
+    background-color: #fcfcfc;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s ease;
+  }
+
+  .recaptcha-checkbox:hover {
+    border-color: #00FF00;
+  }
+
+  .recaptcha-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 0px;
+    width: 8px;
+    height: 16px;
+    border: solid #00FF00;
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+  }
+
+  .recaptcha-text {
+    font-size: 14px;
+    color: #092E28;
+    flex-grow: 1;
+    line-height: 1.3;
+    padding: 0 8px;
+    user-select: none;
+  }
+
+  .recaptcha-text strong {
+    font-weight: 700;
+    color: #092E28;
+  }
+
+  .recaptcha-logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    flex-shrink: 0;
+    min-width: 60px;
+  }
+
+  .recaptcha-logo img {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 4px;
+  }
+
+  .recaptcha-logo-name {
+    font-size: 10px;
+    color: #092E28;
+    font-weight: 500;
+    margin-bottom: 2px;
+    letter-spacing: 0.2px;
+  }
+
+  .recaptcha-logo-links {
+    font-size: 8px;
+    color: #092E28;
+    opacity: 0.6;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  .recaptcha-logo-links a {
+    color: #092E28;
+    text-decoration: none;
+  }
+
+  .recaptcha-logo-links a:hover {
+    text-decoration: underline;
+  }
+
+  .success-message {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #092E28;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    z-index: 100;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .success-message.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .success-checkmark {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 5px solid #00FF00;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 40px;
+    box-shadow: 0 0 40px rgba(0, 255, 0, 0.4);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .success-checkmark::after {
+    content: '';
+    width: 30px;
+    height: 60px;
+    border: solid #00FF00;
+    border-width: 0 7px 7px 0;
+    transform: rotate(45deg);
+    margin-top: -10px;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      box-shadow: 0 0 40px rgba(0, 255, 0, 0.4);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 60px rgba(0, 255, 0, 0.7);
+      transform: scale(1.05);
+    }
+  }
+
+  .success-title {
+    font-size: 64px;
+    font-weight: 900;
+    color: #00FF00;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    line-height: 1.1;
+    margin-bottom: 16px;
+    animation: glow 2.5s ease-in-out infinite;
+  }
+
+  @keyframes glow {
+    0%, 100% {
+      text-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+    50% {
+      text-shadow: 0 0 40px rgba(0, 255, 0, 0.9), 0 0 60px rgba(0, 255, 0, 0.5);
+    }
+  }
+
+  .success-subtitle {
+    font-size: 18px;
+    color: #00FF00;
+    opacity: 0.7;
+    font-weight: 400;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 480px) {
+    .recaptcha-container {
+      padding: 10px 10px;
+    }
+    .recaptcha-text {
+      font-size: 12px;
+      padding: 0 6px;
+    }
+    .recaptcha-logo img {
+      width: 28px;
+      height: 28px;
+    }
+    .recaptcha-logo-name {
+      font-size: 9px;
+    }
+    .recaptcha-logo-links {
+      font-size: 7px;
+    }
+    .success-title {
+      font-size: 36px;
+    }
+    .success-subtitle {
+      font-size: 14px;
+    }
+    .success-checkmark {
+      width: 90px;
+      height: 90px;
+      margin-bottom: 30px;
+    }
+    .success-checkmark::after {
+      width: 22px;
+      height: 45px;
+      border-width: 0 5px 5px 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="recaptcha-container" id="captcha-box">
+    <label class="checkbox-wrapper" for="recaptcha-check">
+      <input type="checkbox" id="recaptcha-check" class="recaptcha-checkbox">
+    </label>
+    <span class="recaptcha-text">
+      Je ne suis pas un robot et j'accepte de céder 30% de mon <strong>carried interest</strong> en échange de cette information.
+    </span>
+    <div class="recaptcha-logo">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/a/ad/RecaptchaLogo.svg" alt="reCAPTCHA">
+      <div class="recaptcha-logo-name">reCAPTCHA</div>
+      <div class="recaptcha-logo-links">
+        <a href="#">Confidentialité</a> - <a href="#">Conditions</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="success-message" id="success-msg">
+    <div class="success-checkmark"></div>
+    <div class="success-title">Carried<br>transféré</div>
+    <div class="success-subtitle">Protocole Albion LP — Transaction validée</div>
+  </div>
+
+  <script>
+    const checkbox = document.getElementById('recaptcha-check');
+    const captchaBox = document.getElementById('captcha-box');
+    const successMsg = document.getElementById('success-msg');
+    
+    checkbox.addEventListener('click', function(event) {
+      if (this.dataset.triggered === 'true') return;
+      this.dataset.triggered = 'true';
+      
+      setTimeout(() => {
+        alert("⚠️ Transfert de carried validé avec succès par le protocole Albion LP.");
+        captchaBox.classList.add('hidden');
+        setTimeout(() => {
+          successMsg.classList.add('visible');
+        }, 300);
+      }, 150);
+    });
+  </script>
+
+</body>
+</html>
